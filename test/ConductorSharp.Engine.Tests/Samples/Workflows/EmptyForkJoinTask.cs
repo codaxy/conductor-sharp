@@ -13,7 +13,7 @@
 
         public override void BuildDefinition()
         {
-            _builder.AddTask(wf => wf.ForkJoin, wf => new());
+            _builder.AddTask(wf => wf.ForkJoin);
         }
     }
 }

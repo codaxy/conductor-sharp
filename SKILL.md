@@ -274,6 +274,37 @@ _builder.AddTask(
 );
 ```
 
+### Fork-Join Task
+
+The Fork-Join task runs a fixed set of branches in parallel and waits for all of them to finish. Each lambda passed to `AddTask` is one branch; tasks inside a branch run in sequence. Use it when the branches are known at build time (use Dynamic Fork-Join when they are determined at runtime).
+
+```csharp
+public ForkJoinTaskModel ForkJoin { get; set; }
+public GetCustomerHandler GetCustomer { get; set; }
+public PrepareEmailHandler PrepareEmail { get; set; }
+public GetOrdersHandler GetOrders { get; set; }
+
+_builder.AddTask(
+    wf => wf.ForkJoin,
+    // Branch 1: two tasks executed in sequence
+    branch =>
+    {
+        branch.AddTask(wf => wf.GetCustomer, wf => new GetCustomerRequest { CustomerId = wf.WorkflowInput.CustomerId });
+        branch.AddTask(wf => wf.PrepareEmail, wf => new PrepareEmailRequest { CustomerName = wf.GetCustomer.Output.Name });
+    },
+    // Branch 2: runs in parallel with branch 1
+    branch => branch.AddTask(wf => wf.GetOrders, wf => new GetOrdersRequest { CustomerId = wf.WorkflowInput.CustomerId })
+);
+
+// After the join, branch task outputs are referenced through their own properties
+_builder.SetOutput(wf => new MyWorkflowOutput { EmailBody = wf.PrepareEmail.Output.EmailBody });
+```
+
+Notes:
+- Two tasks are emitted: a `FORK_JOIN` task (`FORK_JOIN_<reference>`) and a `JOIN` task (`JOIN_<reference>`) whose `joinOn` is the last task of each branch.
+- At least one branch is required and every branch must contain at least one task; otherwise an `InvalidOperationException` is thrown when the definition is built.
+- `ForkJoinTaskModel` has no input and no strongly typed output. Do not reference `wf.ForkJoin` in other task inputs; reference the tasks inside the branches instead.
+
 ### Dynamic Fork-Join Task
 
 ```csharp

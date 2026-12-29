@@ -511,6 +511,29 @@ _builder.AddTask(
 );
 ```
 
+### Fork-Join Task
+
+Runs a fixed set of branches in parallel and waits for all of them. Each lambda is one branch; tasks inside a branch run in sequence.
+
+```csharp
+public ForkJoinTaskModel ForkJoin { get; set; }
+public GetCustomerHandler GetCustomer { get; set; }
+public PrepareEmailHandler PrepareEmail { get; set; }
+public GetOrdersHandler GetOrders { get; set; }
+
+_builder.AddTask(
+    wf => wf.ForkJoin,
+    branch =>
+    {
+        branch.AddTask(wf => wf.GetCustomer, wf => new GetCustomerRequest { CustomerId = wf.WorkflowInput.CustomerId });
+        branch.AddTask(wf => wf.PrepareEmail, wf => new PrepareEmailRequest { CustomerName = wf.GetCustomer.Output.Name });
+    },
+    branch => branch.AddTask(wf => wf.GetOrders, wf => new GetOrdersRequest { CustomerId = wf.WorkflowInput.CustomerId })
+);
+```
+
+This emits a `FORK_JOIN` task followed by a `JOIN` task that waits on the last task of each branch. At least one branch is required and every branch must contain at least one task.
+
 ### Dynamic Fork-Join Task
 
 ```csharp

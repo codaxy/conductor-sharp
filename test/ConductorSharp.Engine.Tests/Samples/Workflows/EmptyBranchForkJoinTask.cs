@@ -19,7 +19,6 @@ namespace ConductorSharp.Engine.Tests.Samples.Workflows
         {
             _builder.AddTask(
                 wf => wf.ForkJoin,
-                wf => new(),
                 branch =>
                     branch.AddTasks(
                         new WorkflowTask

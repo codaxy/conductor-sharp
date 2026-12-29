@@ -17,7 +17,6 @@ namespace ConductorSharp.Engine.Tests.Samples.Workflows
         {
             _builder.AddTask(
                 wf => wf.ForkJoin,
-                wf => new(),
                 // Branch A has two tasks, to verify branch task ordering and that the JOIN's
                 // joinOn resolves to the branch's last task ("task_a2"), not its first ("task_a1").
                 branch => branch.AddTasks(NewSimpleTask("task_a1"), NewSimpleTask("task_a2")),

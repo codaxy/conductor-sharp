@@ -15,7 +15,6 @@ namespace ConductorSharp.Engine.Builders
         public static ITaskOptionsBuilder AddTask<TWorkflow>(
             this ITaskSequenceBuilder<TWorkflow> builder,
             Expression<Func<TWorkflow, ForkJoinTaskModel>> reference,
-            Expression<Func<TWorkflow, ForkJoinInput>> input,
             params Action<ITaskSequenceBuilder<TWorkflow>>[] branches
         )
             where TWorkflow : ITypedWorkflow
@@ -25,7 +24,6 @@ namespace ConductorSharp.Engine.Builders
 
             var taskBuilder = new ForkJoinTaskBuilder<TWorkflow>(
                 reference.Body,
-                input.Body,
                 builder.BuildConfiguration,
                 builder.WorkflowBuildRegistry,
                 builder.ConfigurationProperties,
@@ -45,12 +43,13 @@ namespace ConductorSharp.Engine.Builders
 
     public class ForkJoinTaskBuilder<TWorkflow>(
         Expression taskExpression,
-        Expression inputExpression,
         BuildConfiguration buildConfiguration,
         WorkflowBuildItemRegistry workflowBuildItemRegistry,
         IEnumerable<ConfigurationProperty> configurationProperties,
         BuildContext buildContext
-    ) : BaseTaskBuilder<ForkJoinInput, NoOutput>(taskExpression, inputExpression, buildConfiguration), ITaskSequenceBuilder<TWorkflow>
+    )
+        : BaseTaskBuilder<ForkJoinInput, NoOutput>(taskExpression, Expression.New(typeof(ForkJoinInput)), buildConfiguration),
+            ITaskSequenceBuilder<TWorkflow>
         where TWorkflow : ITypedWorkflow
     {
         private readonly List<List<ITaskBuilder>> _branches = [];
